@@ -54,9 +54,13 @@ export default function StartVisitClient({
         const res = await fetch(
           `/api/outlets?q=${encodeURIComponent(q)}&limit=10`
         );
-        const json = await res.json();
-        if (active && json.ok) {
+        const json = await res.json().catch(() => null);
+        if (active && res.ok && json?.ok) {
           setSearchResults(json.data);
+        }
+      } catch {
+        if (active) {
+          setSearchResults([]);
         }
       } finally {
         if (active) {
@@ -83,17 +87,27 @@ export default function StartVisitClient({
         ),
       ]);
       const [intelJson, nearbyJson] = await Promise.all([
-        intelRes.json(),
-        nearbyRes.json(),
+        intelRes.json().catch(() => null),
+        nearbyRes.json().catch(() => null),
       ]);
-      if (intelJson.ok) {
+      if (intelRes.ok && intelJson?.ok) {
         setOutletIntel(intelJson.data);
+      } else {
+        setCheckinError({
+          message: intelJson?.error?.message || "Could not load outlet details.",
+          existingVisitId: null,
+        });
       }
-      if (nearbyJson.ok) {
+      if (nearbyRes.ok && nearbyJson?.ok) {
         setNearbyInfo(nearbyJson.data);
       }
       setSearchQuery("");
       setSearchResults([]);
+    } catch {
+      setCheckinError({
+        message: "Network error while loading outlet brief.",
+        existingVisitId: null,
+      });
     } finally {
       setLoadingOutlet(false);
     }
@@ -102,12 +116,16 @@ export default function StartVisitClient({
   async function handleRadiusChange(nextRadius) {
     setRadiusMeters(nextRadius);
     if (selectedCode) {
-      const res = await fetch(
-        `/api/outlets/${encodeURIComponent(selectedCode)}/nearby?radius=${encodeURIComponent(nextRadius)}`
-      );
-      const json = await res.json();
-      if (json.ok) {
-        setNearbyInfo(json.data);
+      try {
+        const res = await fetch(
+          `/api/outlets/${encodeURIComponent(selectedCode)}/nearby?radius=${encodeURIComponent(nextRadius)}`
+        );
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.ok) {
+          setNearbyInfo(json.data);
+        }
+      } catch {
+        // Preserve existing nearbyInfo on transient network error
       }
     }
   }
@@ -181,15 +199,20 @@ export default function StartVisitClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const json = await res.json();
-      if (!json.ok) {
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
         setCheckinError({
-          message: json.error?.message || "Could not start visit.",
-          existingVisitId: json.error?.details?.existingVisitId || null,
+          message: json?.error?.message || "Could not start visit.",
+          existingVisitId: json?.error?.details?.existingVisitId || null,
         });
         return;
       }
       setActiveVisit(json.data);
+    } catch {
+      setCheckinError({
+        message: "Network error while checking in. Please try again.",
+        existingVisitId: null,
+      });
     } finally {
       setCheckinBusy(false);
     }

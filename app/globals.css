@@ -1,10 +1,6 @@
 @import "tailwindcss";
-
-/* ==========================================
-   BDM FIELD VISIT MANAGEMENT SYSTEM
-   BDM ENTERPRISE BLUE DESIGN SYSTEM
-   ========================================== */
-
+@source "../app";
+@source "../components";
 :root {
   --background: #EDF2F7;
   --sidebar: #19344D;

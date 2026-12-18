@@ -83,11 +83,19 @@ export async function POST(request) {
       if (!bdm) {
         return jsonError(`Unknown BDM code: ${code}`, "NOT_FOUND", 404);
       }
-      cookieStore?.set(BDM_COOKIE, bdm.bdm_code, { path: "/", sameSite: "lax" });
+      cookieStore?.set(BDM_COOKIE, bdm.bdm_code, {
+        path: "/",
+        sameSite: "lax",
+        httpOnly: true,
+      });
     }
 
     if (nextRole) {
-      cookieStore?.set(ROLE_COOKIE, nextRole, { path: "/", sameSite: "lax" });
+      cookieStore?.set(ROLE_COOKIE, nextRole, {
+        path: "/",
+        sameSite: "lax",
+        httpOnly: true,
+      });
     }
 
     const activeCode =

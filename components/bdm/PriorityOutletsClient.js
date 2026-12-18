@@ -32,8 +32,8 @@ export default function PriorityOutletsClient({
           planDate,
         }),
       });
-      const json = await res.json();
-      if (json.ok || json.error?.code === "DUPLICATE_BEAT_PLAN_ITEM") {
+      const json = await res.json().catch(() => null);
+      if ((res.ok && json?.ok) || json?.error?.code === "DUPLICATE_BEAT_PLAN_ITEM") {
         setPlannedCodes((prev) => new Set([...prev, outletCode]));
         setFeedback({
           type: "success",
@@ -42,9 +42,14 @@ export default function PriorityOutletsClient({
       } else {
         setFeedback({
           type: "error",
-          text: json.error?.message || "Could not add to plan.",
+          text: json?.error?.message || "Could not add to plan.",
         });
       }
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "Network error while adding to plan.",
+      });
     } finally {
       setBusyCode(null);
     }

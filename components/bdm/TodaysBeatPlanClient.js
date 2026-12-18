@@ -35,9 +35,13 @@ export default function TodaysBeatPlanClient({
         const res = await fetch(
           `/api/outlets?q=${encodeURIComponent(q)}&limit=10`
         );
-        const json = await res.json();
-        if (active && json.ok) {
+        const json = await res.json().catch(() => null);
+        if (active && res.ok && json?.ok) {
           setPlanOptions(json.data);
+        }
+      } catch {
+        if (active) {
+          setPlanOptions([]);
         }
       } finally {
         if (active) {
@@ -52,14 +56,18 @@ export default function TodaysBeatPlanClient({
   }, [planSearch]);
 
   async function reloadPlan() {
-    const res = await fetch(
-      `/api/beat-plan?bdmCode=${encodeURIComponent(bdm.bdmCode)}&planDate=${encodeURIComponent(planDate)}`
-    );
-    const json = await res.json();
-    if (json.ok) {
-      setItems(json.data.items);
+    try {
+      const res = await fetch(
+        `/api/beat-plan?bdmCode=${encodeURIComponent(bdm.bdmCode)}&planDate=${encodeURIComponent(planDate)}`
+      );
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.ok) {
+        setItems(json.data.items);
+      }
+      router.refresh();
+    } catch {
+      // Keep current items visible if refresh fails
     }
-    router.refresh();
   }
 
   async function handleAdd(outletCode) {
@@ -75,11 +83,11 @@ export default function TodaysBeatPlanClient({
           planDate,
         }),
       });
-      const json = await res.json();
-      if (!json.ok) {
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
         setFeedback({
           type: "error",
-          text: json.error?.message || "Could not add outlet to plan.",
+          text: json?.error?.message || "Could not add outlet to plan.",
         });
         return;
       }
@@ -90,6 +98,11 @@ export default function TodaysBeatPlanClient({
         text: `Added ${outletCode} to Today's Visit Plan.`,
       });
       await reloadPlan();
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "Network error while adding outlet to plan.",
+      });
     } finally {
       setBusy(false);
     }
@@ -102,11 +115,11 @@ export default function TodaysBeatPlanClient({
       const res = await fetch(`/api/beat-plan/${itemId}`, {
         method: "DELETE",
       });
-      const json = await res.json();
-      if (!json.ok) {
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
         setFeedback({
           type: "error",
-          text: json.error?.message || "Could not remove outlet.",
+          text: json?.error?.message || "Could not remove outlet.",
         });
         return;
       }
@@ -115,6 +128,11 @@ export default function TodaysBeatPlanClient({
         text: `Removed ${outletCode} from Today's Visit Plan.`,
       });
       await reloadPlan();
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "Network error while removing outlet.",
+      });
     } finally {
       setBusy(false);
     }

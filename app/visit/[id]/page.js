@@ -10,8 +10,11 @@ export default async function VisitDetailPage({ params }) {
   let visit;
   try {
     visit = await getVisitById(id);
-  } catch {
-    notFound();
+  } catch (err) {
+    if (err?.code === "NOT_FOUND" || err?.code === "INVALID_INPUT") {
+      notFound();
+    }
+    throw err;
   }
 
   return <VisitDetailClient initialVisit={visit} />;

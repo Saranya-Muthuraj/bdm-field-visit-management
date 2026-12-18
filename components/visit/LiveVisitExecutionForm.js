@@ -110,9 +110,9 @@ export default function LiveVisitExecutionForm({ visit, onCompleted }) {
           body: JSON.stringify(payload),
         }
       );
-      const json = await res.json();
-      if (!json.ok) {
-        setError(json.error?.message || "Could not update visit.");
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
+        setError(json?.error?.message || "Could not update visit.");
         return;
       }
 
@@ -126,6 +126,8 @@ export default function LiveVisitExecutionForm({ visit, onCompleted }) {
       } else {
         setSavedMsg("Progress saved.");
       }
+    } catch {
+      setError("Network error while saving visit. Please try again.");
     } finally {
       setSaving(false);
     }

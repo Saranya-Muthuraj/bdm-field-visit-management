@@ -34,6 +34,7 @@ export default function OutletsExplorerClient({
 
   async function fetchOutlets(nextParams) {
     setLoading(true);
+    setFeedback(null);
     try {
       const qs = new URLSearchParams();
       if (nextParams.search.trim()) {
@@ -56,11 +57,21 @@ export default function OutletsExplorerClient({
       qs.set("limit", "20");
 
       const res = await fetch(`/api/outlets?${qs.toString()}`);
-      const json = await res.json();
-      if (json.ok) {
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.ok) {
         setItems(json.data);
         setPagination(json.meta.pagination);
+      } else {
+        setFeedback({
+          type: "error",
+          text: json?.error?.message || "Failed to load outlets.",
+        });
       }
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "Network error while loading outlets.",
+      });
     } finally {
       setLoading(false);
     }
@@ -96,26 +107,39 @@ export default function OutletsExplorerClient({
 
   async function handleAddToPlan(outletCode) {
     setFeedback(null);
-    const res = await fetch("/api/beat-plan", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        bdmCode: activeBdmCode,
-        outletCode,
-        planDate,
-      }),
-    });
-    const json = await res.json();
-    if (json.ok) {
-      setPlannedCodes((prev) => new Set([...prev, outletCode]));
-      setFeedback({
-        type: "success",
-        text: `Added ${outletCode} to Today's Plan (${activeBdmCode}).`,
+    try {
+      const res = await fetch("/api/beat-plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bdmCode: activeBdmCode,
+          outletCode,
+          planDate,
+        }),
       });
-    } else {
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.ok) {
+        setPlannedCodes((prev) => new Set([...prev, outletCode]));
+        setFeedback({
+          type: "success",
+          text: `Added ${outletCode} to Today's Plan (${activeBdmCode}).`,
+        });
+      } else if (json?.error?.code === "DUPLICATE_BEAT_PLAN_ITEM") {
+        setPlannedCodes((prev) => new Set([...prev, outletCode]));
+        setFeedback({
+          type: "success",
+          text: `${outletCode} is already in Today's Plan (${activeBdmCode}).`,
+        });
+      } else {
+        setFeedback({
+          type: "error",
+          text: json?.error?.message || "Could not add outlet to plan.",
+        });
+      }
+    } catch {
       setFeedback({
         type: "error",
-        text: json.error?.message || "Could not add outlet to plan.",
+        text: "Network error while adding outlet to plan.",
       });
     }
   }

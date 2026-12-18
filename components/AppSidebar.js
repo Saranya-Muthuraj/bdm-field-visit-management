@@ -17,19 +17,23 @@ const NAV_ITEMS = [
 export default function AppSidebar({ bdms = [], initialBdmCode = "BDM001" }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [selectedBdm, setSelectedBdm] = useState(initialBdmCode);
+  const [pendingBdm, setPendingBdm] = useState(null);
   const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const selectedBdm = pendingBdm ?? initialBdmCode;
   const activeBdm = bdms.find((b) => b.bdmCode === selectedBdm);
 
   async function handleBdmChange(event) {
+    const prevPending = pendingBdm;
     const nextCode = event.target.value;
-    setSelectedBdm(nextCode);
+    setPendingBdm(nextCode);
+    setSwitchError(null);
     setSwitching(true);
     try {
-      await fetch("/api/session", {
+      const res = await fetch("/api/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -37,7 +41,16 @@ export default function AppSidebar({ bdms = [], initialBdmCode = "BDM001" }) {
           role: pathname.startsWith("/management") ? "management" : "bdm",
         }),
       });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
+        setPendingBdm(prevPending);
+        setSwitchError(json?.error?.message || "Could not switch BDM.");
+        return;
+      }
       router.refresh();
+    } catch {
+      setPendingBdm(prevPending);
+      setSwitchError("Network error while switching BDM.");
     } finally {
       setSwitching(false);
     }
@@ -140,6 +153,9 @@ export default function AppSidebar({ bdms = [], initialBdmCode = "BDM001" }) {
               </option>
             ))}
           </select>
+          {switchError && (
+            <p className="text-[11px] text-[#FCE5E5]">{switchError}</p>
+          )}
         </div>
       )}
 

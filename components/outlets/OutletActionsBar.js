@@ -26,16 +26,18 @@ export default function OutletActionsBar({
           planDate,
         }),
       });
-      const json = await res.json();
-      if (json.ok) {
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.ok) {
         setInPlan(true);
         setMessage(`Added to Today's Plan (${activeBdmCode}).`);
-      } else if (json.error?.code === "DUPLICATE_BEAT_PLAN_ITEM") {
+      } else if (json?.error?.code === "DUPLICATE_BEAT_PLAN_ITEM") {
         setInPlan(true);
         setMessage(`Already in Today's Plan (${activeBdmCode}).`);
       } else {
-        setMessage(json.error?.message || "Could not add to plan.");
+        setMessage(json?.error?.message || "Could not add to plan.");
       }
+    } catch {
+      setMessage("Network error while adding to plan.");
     } finally {
       setBusy(false);
     }
