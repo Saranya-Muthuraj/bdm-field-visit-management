@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
+/* ==========================================
+   BDM FIELD VISIT MANAGEMENT SYSTEM
+   BDM ENTERPRISE BLUE DESIGN SYSTEM
+   ========================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #EDF2F7;
+  --sidebar: #19344D;
+  --sidebar-hover: #274C69;
+  --active-nav: #367BA8;
+  --card: #FFFFFF;
+  --accent-primary: #367BA8;
+  --accent-hover: #28658F;
+  --secondary-button: #19344D;
+  --light-blue-panel: #DCEAF5;
+  --foreground: #203449;
+  --foreground-muted: #687D90;
+  --border: #B5C9D9;
+
+  /* Status tokens */
+  --status-success: #28658F;
+  --status-pending: #D99A35;
+  --status-overdue: #D45D5D;
+  --status-info: #367BA8;
+  --status-inactive: #8494A4;
+  --status-gps-missing: #B58A32;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #B4C4D3;
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
 }
